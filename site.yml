@@ -1,0 +1,6 @@
+---
+- name: Configure Artifactory on Ubuntu VM
+  hosts: ubuntu
+  become: true
+  roles:
+    - role: artifactory

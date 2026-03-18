@@ -1,0 +1,24 @@
+---
+artifactory_home: /opt/jfrog
+# Ubuntu distribution codename; auto-detect if facts available (e.g., jammy, focal, noble)
+artifactory_distribution: "{{ ansible_lsb.codename | default('jammy') }}"
+# Artifactory version to install
+artifactory_version: 7.111.11
+
+# File ownership for Artifactory directories/files
+artifactory_owner: artifactory
+artifactory_group: artifactory
+
+# Example system.yaml settings (override as needed)
+artifactory_system_yaml:
+  shared:
+    extraJavaOpts: "-Xms512m -Xmx2g"
+  router:
+    serviceRegistry:
+      etcd:
+        enabled: false
+
+# Database defaults
+artifactory_db_name: artifactory
+artifactory_db_user: artifactory
+artifactory_db_password: password

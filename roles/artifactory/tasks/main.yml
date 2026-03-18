@@ -1,0 +1,80 @@
+---
+- name: Ensure JFROG_HOME is exported system-wide
+  shell: echo $JFROG_HOME
+  environment:
+    JFROG_HOME: "{{ artifactory_home }}"
+
+- name: Ensure JFROG_HOME to .bashrc
+  ansible.builtin.copy:
+    dest: /home/ubuntu/.bashrc
+    content: |
+      export JFROG_HOME={{ artifactory_home }}
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Ensure net-tools is installed
+  ansible.builtin.apt:
+    name: net-tools
+    state: present
+    update_cache: true
+
+- name: Download Artifactory Pro .deb using curl
+  shell: curl -g -L -O -J 'https://releases.jfrog.io/artifactory/artifactory-pro-debs/pool/jfrog-artifactory-pro/jfrog-artifactory-pro-7.111.11.deb'
+  args:
+    chdir: /home/ubuntu
+
+- name: Install Artifactory package
+  become: yes   # sudo実行の指定
+  ansible.builtin.command:
+    cmd: dpkg -i jfrog-artifactory-pro-7.111.11.deb
+  args:
+    chdir: /home/ubuntu
+
+#- name: Add JFrog apt repository key
+#  ansible.builtin.apt_key:
+#    url: https://releases.jfrog.io/artifactory/api/v2/repositories/artifactory-pro-debs/keyPairs/primary/public
+#    state: present
+
+#- name: Add JFrog apt repository
+#  ansible.builtin.apt_repository:
+#    repo: "deb https://releases.jfrog.io/artifactory/artifactory-pro-debs {{ artifactory_distribution }} main"
+#    state: present
+#    filename: jfrog
+
+#- name: Update apt cache
+#  ansible.builtin.apt:
+#    update_cache: true
+
+#- name: Install Artifactory via apt with specific version
+#  ansible.builtin.apt:
+#    name: "jfrog-artifactory-pro={{ artifactory_version }}"
+#    state: present
+#    update_cache: true
+
+- name: Setup PostgreSQL
+  ansible.builtin.import_tasks: postgresql.yml
+
+#- name: Ensure Artifactory etc directory exists
+#  ansible.builtin.file:
+#    path: "{{ artifactory_home }}/artifactory/var/etc"
+#    state: directory
+#    owner: "{{ artifactory_owner }}"
+#    group: "{{ artifactory_group }}"
+#    mode: '0755'
+
+#- name: Ensure ownership of access directory
+#  ansible.builtin.file:
+#    path: "{{ artifactory_home }}/artifactory/app/access"
+#    owner: "{{ artifactory_owner }}"
+#    group: "{{ artifactory_group }}"
+#    recurse: true
+
+- name: Deploy system.yaml from template
+  ansible.builtin.template:
+    src: system.yaml
+    dest: "{{ artifactory_home }}/artifactory/var/etc/system.yaml"
+    owner: "{{ artifactory_owner }}"
+    group: "{{ artifactory_group }}"
+    mode: '0644'
+  notify: Restart Artifactory
